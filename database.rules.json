@@ -1,0 +1,20 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "peers": {
+      "$peer": {
+        ".read": true,
+        ".write": true,
+        ".validate": "$peer.length <= 40",
+        "on": { ".validate": "newData.isNumber()" },
+        "in": {
+          "$msg": {
+            ".validate": "newData.hasChildren(['from', 'cid', 'k']) && (!newData.child('d').exists() || (newData.child('d').isString() && newData.child('d').val().length < 100000))"
+          }
+        },
+        "$other": { ".validate": false }
+      }
+    }
+  }
+}
