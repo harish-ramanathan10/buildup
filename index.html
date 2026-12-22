@@ -102,7 +102,7 @@ em.pos{color:var(--pos)}em.neg{color:var(--neg)}
 const TYPES={
  A:{name:'Apartments',cost:3,mat:0,base:4,fx:{T:2,S:1,O:1,F:-5,W:-2,P:2,D:-1,L:-2}},
  S:{name:'Shops',cost:4,mat:0,base:2,fx:{A:2,O:1,T:1,F:-3,W:-1,D:2,L:-2}},
- O:{name:'Offices',cost:6,mat:0,base:4,fx:{T:2,O:2,S:1,F:-5,W:-2,P:2,L:-2}},
+ O:{name:'Offices',cost:5,mat:0,base:5,fx:{T:2,O:2,S:1,F:-5,W:-2,P:2,L:-2}},
  F:{name:'Factory',cost:5,mat:0,base:2,fx:{F:-1,L:-2}},
  W:{name:'Warehouse',cost:4,mat:0,base:1,fx:{T:1,L:-2}},
  T:{name:'Transit',cost:4,mat:0,base:3,fx:{A:1,S:1,O:1,F:1,W:1,T:1,L:-2}},
@@ -112,12 +112,12 @@ const BK=['A','S','O','F','W','T'],CK=['P','D','L'],LK=['P','T','D','L'],LOBBY={
 const SITE={water:{name:'Waterfront',txt:'+1 for apartments and offices',b:{A:1,O:1}},plaza:{name:'Old plaza',txt:'+2 for shops',b:{S:2}},rail:{name:'Rail spur',txt:'+2 for factories, warehouses and transit',b:{F:2,W:2,T:2}},scrap:{name:'Salvage yard',txt:'+$3 for whoever builds here',b:{}}};
 const CARDS={fast:{name:'Fast track',txt:'Win any contested lot this round',ic:'bolt'},tax:{name:'Tax break',txt:'Your building this round costs $4 less',ic:'taxcut'},double:{name:'Double permit',txt:'Place a second building this round',ic:'double'},park:{name:'Park grant',txt:'The city builds a park on an empty lot you choose',ic:'P',k:'P'},metro:{name:'Metro grant',txt:'The city builds a transit stop on an empty lot you choose. Nobody owns it.',ic:'T',k:'T'},cash:{name:'Stimulus',txt:'Gain $6 now',ic:'cash'},veto:{name:'Veto',txt:'After the reveal, cancel one rival plan. They get their money back.',ic:'block',react:1}},CK2=Object.keys(CARDS);
 const DECK0='fast fast fast tax tax tax tax double double double park park park metro metro metro cash cash cash cash veto veto veto veto'.split(' ');
-const RULE={drawCost:2,handMax:3,taxBreak:4,stim:6,salary:3,modelInf:3,start:1,startR:.15,startI:.15,cardMul:1.4,cardPen:.5,infMax:8,zone:5,rezone:7,towerInf:3,offer:.85,nm:1,ext:.42,cash:10,mats:0,infl:3,tower:6,towerMat:0,towerMin:6,maxTower:2,matBuy:2,objCost:5,factoryCap:2,extraSide:3};
+const RULE={drawCost:2,handMax:3,taxBreak:4,stim:6,salary:3,modelInf:3,start:1,startR:.15,startI:.15,cardMul:1.4,cardPen:.5,infMax:8,zone:5,rezone:7,towerInf:3,offer:.85,nm:1,ext:.42,cash:10,mats:0,infl:3,tower:6,towerMat:0,towerMin:6,maxTower:2,matBuy:2,objCost:5,factoryCap:1,extraSide:3};
 /* city models: chains, hubs and loops of connected lots */
 const chain=s=>[...s].slice(1).map((_,i)=>[i,i+1]),ring=[[0,1],[1,2],[2,3],[3,0]],hub=n=>Array.from({length:n},(_,i)=>[0,i+1]);
 const MODELS=[
  ['Corner Store','ASA',4],['Commuter Stop','ATO',4],['Supply Line','FTS',4],['Lunch Hour','SOS',4],['Office Park','OOT',4],['Twin Stations','TAT',4],['Loading Dock','FWS',4],['Main Street','OSO',4],
- ['Town Square','ASAS',8,'ring'],['Transit Village','TAAS',8,'hub'],['Freight Row','WFWS',6],['High Street','ASSA',8],['Downtown','OOOS',12,'ring'],['City Line','TSOT',8],['Harbor Market','WSTW',14,'ring'],['Old Quarter','ATAS',10,'ring'],
+ ['Town Square','ASAS',8,'ring'],['Transit Village','TAAS',8,'hub'],['Freight Row','WFTS',7],['High Street','ASSA',8],['Downtown','OOOS',12,'ring'],['City Line','TSOT',8],['Harbor Market','WSTW',14,'ring'],['Old Quarter','ATAS',10,'ring'],
  ['Grand Central','TSAAO',14,'hub'],['Financial District','TOOOS',20,'hub'],['Industrial Belt','WFTFW',12],['The Boulevard','ASTSA',12],['Market Cross','SAAOT',12,'hub'],['Company Town','FTSAS',10],['University Row','OOOST',18,'tail'],['Riverside','ATASS',18,'tail']
 ].map(([name,t,pts,shape],id)=>{const n=t.length;shape=shape||'chain';pts=Math.round(pts*(RULE.cardMul||1));const pen=Math.round(pts*(RULE.cardPen||.5));
  const edges=shape==='ring'?ring:shape==='hub'?hub(n-1):shape==='tail'?[...ring,[3,4]]:chain(t);
@@ -205,7 +205,7 @@ class Game{
  inc(i,over){const l=this.L[i],k=over&&over[i]||l.t,r={cash:0,mat:0,inf:0};if(!k)return r;const at=j=>over&&over[j]||this.L[j].t;
   if(k==='S')r.cash=Math.min(2,l.nb.filter(j=>'AO'.includes(at(j)||'-')).length);
   if(k==='F'){r.cash=l.nb.some(j=>'AO'.includes(at(j)||'-'))?0:Math.min(RULE.factoryCap,l.nb.filter(j=>'WT'.includes(at(j)||'-')).length)}
-  if(k==='W'){r.cash=l.nb.filter(j=>at(j)==='S').length;if(l.nb.some(j=>at(j)==='F'))r.inf=1}
+  if(k==='W'){r.cash=Math.min(2,l.nb.filter(j=>at(j)==='S').length);if(l.nb.some(j=>at(j)==='F'))r.inf=1}
   if(k==='O'&&l.nb.some(j=>at(j)==='A'))r.inf=1;
   return r}
  land(i){let c=1;for(const j of this.L[i].nb){const x=this.L[j].t;if(x)c+=x==='F'?-1:1}return Math.max(1,Math.min(5,c))}
@@ -553,7 +553,7 @@ function renderPlayers(){const b=$('#players');b.innerHTML='';const w=G.P.map(p=
 function renderCards(){const b=$('#models');b.innerHTML='';const p=U.cur;if(U.mode==='pass'||!human(p))return;G.P[p].cards.forEach(c=>{const e=cardEl(p,c);e.title=MODELS[c.id].name;e.setAttribute('aria-pressed',U.card===c);if(U.card===c)e.classList.add('on');e.onclick=()=>{U.card=U.card===c?null:c;snd(480);renderCards()};b.append(e)})}
 const fxChips=k=>Object.entries(TYPES[k].fx||{}).filter(([x])=>BK.includes(x)).map(([x,v])=>`<i class="${v<0?'neg':'pos'}">${ico(x)}${sg(v)}</i>`).join('');
 const per=(h,w)=>h?`<span class="per" title="Every round">${ico('loop')}${h}${w?'<small>/round</small>':''}</span>`:'',yields=y=>[y.cash&&`<b>+$${y.cash}</b>`,y.mat&&`<b>+${y.mat}${ico('mat','c2')}</b>`,y.inf&&`<b>+${y.inf}${ico('inf','c3')}</b>`].filter(Boolean).join('');
-const ZERO=`<span class="per zero" title="Earns nothing each round">${ico('loop')}<b>$0</b></span>`,near=a=>`<span class="near">${a.map(k=>ico(k)).join('')}</span>`,EARN={S:`<b>+$1</b><small>per</small>${near(['A','O'])}<small>max $2</small>`,F:`<b>+$1</b><small>per</small>${near(['W','T'])}<small>max $2, $0 beside</small>${near(['A','O'])}`,W:`<b>+$1</b><small>beside</small>${near(['F','S'])}`,O:`<b>+1</b>${ico('inf','c3')}<small>influence</small>`};
+const ZERO=`<span class="per zero" title="Earns nothing each round">${ico('loop')}<b>$0</b></span>`,near=a=>`<span class="near">${a.map(k=>ico(k)).join('')}</span>`,EARN={S:`<b>+$1</b><small>per</small>${near(['A','O'])}<small>max $2</small>`,F:`<b>+$${RULE.factoryCap}</b><small>beside</small>${near(['W','T'])}<small>$0 beside</small>${near(['A','O'])}`,W:`<b>+$1</b><small>per</small>${near(['S'])}<small>max $2</small><b>+1</b>${ico('inf','c3')}<small>beside</small>${near(['F'])}`,O:`<b>+1</b>${ico('inf','c3')}<small>beside</small>${near(['A'])}`};
 const CFX={T:'<i class="pos">'+ico('A')+'+2</i><i class="pos">'+ico('O')+'+2</i><i class="pos">'+ico('S')+'+1</i><i class="pos">'+ico('W')+'+1</i>',P:'<i class="pos">'+ico('A')+'+2</i><i class="pos">'+ico('O')+'+2</i>',D:'<i class="pos">'+ico('S')+'+2</i><i class="neg">'+ico('A')+'−1</i>',L:'<i class="neg">All −2</i>'};
 const GCOL=['#4f8fd0','#e58e3c','#58b25a','#3fb0a8','#d36a8a'].map(h=>[1,3,5].map(i=>Math.pow(parseInt(h.slice(i,i+2),16)/255,2.2))),ZC={R:'#d9a521',I:'#7a58b0'},ZI={R:'A',I:'F'},zrgb=k=>{const h=ZC[k];return[1,3,5].map(i=>Math.pow(parseInt(h.slice(i,i+2),16)/255,2.2))};
 function zoneTint(){if(!G||!RD.lots)return;RD.lots.forEach((o,i)=>{const z=G.Z[G.L[i].dz];o.zt=z?zrgb(z.k).concat(1.2):null})}
@@ -587,7 +587,7 @@ function offer(p,b){return new Promise(async res=>{const q=G.P[p],now=G.impact(p
  m.querySelector('#os').onclick=async()=>{closeModal();if(NET.role==='client'){const bi=bpIdx(b);let v=await req('offer',{bi,k,amt});if(v&&v.counter){if(await ask(`<h2>${v.who} wants $${v.counter}</h2>`,[['No deal',0],[`Pay $${v.counter}`,1,'pri']]))v=await req('offer',{bi,k,amt:v.counter,force:1});else{v=null}}if(v&&v.ok){chord([523,784]);toast('Deal accepted')}else if(v&&v.msg)toast(v.msg);return res()}q.dealDone=true;const o=G.P[b.p],n1=esc(o.name.split(' ')[0]);if(!G.canSwap(b,k,amt)){toast(`${n1} can't afford that`);return res()}
   if(o.ai){const need=G.ask(b,k);if(amt>=need)doDeal(p,b,k,amt);else if(need<=q.cash&&need<=amt*2+4&&G.canSwap(b,k,need)){if(await ask(`<h2>${n1} wants $${need}</h2>`,[['No deal',0],[`Pay $${need}`,1,'pri']]))doDeal(p,b,k,need)}else toast(`${n1} refused`)}
   else if(await askP(b.p,o.net?offerHtml(q.name,b,k,amt):`<h2>${esc(o.name)}, accept?</h2>${dealSwap(b,k,amt)}`,[['Refuse',0],['Accept',1,'pri']],'deal')===1)doDeal(p,b,k,amt);else toast('Refused');res()}})}
-function helpBox(){const n=k=>`<span class="ibn">${chipT(k)}${TYPES[k].name}</span>`,I=k=>ico(k),inc={A:'—',S:'$1 per neighboring apartments or offices (max $2)',O:`${ico('inf','c3')}1 next to apartments`,F:'$1 per neighboring warehouse or transit (max $2). Nothing next to apartments or offices',W:`$1 per neighboring shops; ${ico('inf','c3')}1 next to a factory`,T:'—'},M=MODELS.find(m=>m.t.length===4)||MODELS[0],nb=(k,v)=>`<div class="rn">${chipT(k)}<em class="${v<0?'neg':'pos'}">${sg(v)}</em></div>`;
+function helpBox(){const n=k=>`<span class="ibn">${chipT(k)}${TYPES[k].name}</span>`,I=k=>ico(k),inc={A:'—',S:'$1 per neighboring apartments or offices (max $2)',O:`${ico('inf','c3')}1 next to apartments`,F:`$${RULE.factoryCap} next to a warehouse or transit. Nothing next to apartments or offices`,W:`$1 per neighboring shops (max $2); ${ico('inf','c3')}1 next to a factory`,T:'—'},M=MODELS.find(m=>m.t.length===4)||MODELS[0],nb=(k,v)=>`<div class="rn">${chipT(k)}<em class="${v<0?'neg':'pos'}">${sg(v)}</em></div>`;
 return ask(`<h2>How to play</h2>
 <div class="rgoal">${ico('worth','c4')}<div><b>Have the highest net worth when the city is full.</b><span>Net worth = cash + the value of your buildings + finished city models.</span></div></div>
 <h3>A round</h3><div class="rsteps">
