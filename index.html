@@ -247,6 +247,18 @@ em.pos{color:var(--pos)}em.neg{color:var(--neg)}
  .howto .tw{overflow:visible!important}.howto .bt{width:100%;table-layout:fixed;font-size:12px}.howto .bt th,.howto .bt td{white-space:normal!important;padding:5px 3px!important;word-break:break-word}
  .howto .bt th:nth-child(1){width:30%}.howto .bt th:nth-child(2),.howto .bt th:nth-child(3){width:13%}.howto .bt .fx{display:flex;flex-wrap:wrap;gap:2px}
 }
+
+@media (max-width:640px){
+ #dock .tile{background:#fff!important;border-color:transparent;border-radius:10px}
+ #dock .tile.on{background:#dfeaec!important;border-color:var(--ink)}
+ #dock .tile:disabled,#dock .tile[aria-disabled=true]{opacity:.45;filter:saturate(.6)}
+ #models{gap:6px!important}
+ #models .model{padding:5px 4px 4px!important;gap:1px!important;border-radius:10px}
+ #models .msvg{height:40px!important;width:100%!important;max-width:100%}
+ #models .mp{font-size:13.5px;gap:4px}#models .mp .ic{width:13px;height:13px}
+ #tip{padding:7px 12px!important;border-radius:12px}#tip h4{font-size:15px!important;margin:0 0 1px!important;min-width:0!important}
+ #tip h4 .ic{width:17px;height:17px}
+}
 </style></head><body><canvas id="gl"></canvas><canvas id="ov"></canvas>
 <div id="game" hidden><div id="purse" class="panel"></div><div id="top" class="panel"><span id="round"></span><span id="wait"></span><div id="meter"><i></i></div></div><div id="models" aria-label="Your city models"></div><div id="players" class="panel"></div>
 <section id="dock" hidden><div class="panel grp" id="pal"></div><div class="panel grp"><button id="bTower" class="tile sb"></button><button id="bDraw" class="tile sb"></button><button id="bCivic" class="tile sb" hidden></button></div><div class="panel grp" id="hand"></div><button id="ready"></button></section><section id="react" class="panel" hidden></section>
@@ -919,9 +931,33 @@ function menu(){if(NET.role)netStop();run++;G=null;pins=[];floats=[];U.mode='men
 function start(){const on=setup.seats.map((s,i)=>[s,i]).filter(x=>x[0]!=='off').map(([s,i])=>[s==='net'&&!(NET.seats&&NET.seats[i].conn)?'bot':s,i]),hc=on.filter(x=>x[0]==='you').length,bots=[...BOTS].sort(()=>Math.random()-.5);let h=0;const pl=on.map(([s,i])=>{if(s==='net'){const t=NET.seats[i];return{name:t.name,css:PC[i],ai:false,net:true,conn:t.conn,key:t.key}}if(s==='you')return{name:NET.role==='host'?(hc>1?(i===NET.hostSeat?NET.hostName:'Player '+(++h)):NET.hostName):hc>1?'Player '+(++h):'You',css:PC[i],ai:false};const b=bots.pop();return{name:b[0],style:b[1],tag:b[2],css:PC[i],ai:true,noise:{easy:14,medium:6,normal:6,hard:2}[setup.level]||6}});for(const l of setup.city.lots){if(l.t!=='P')l.t=null;l.o=-1;l.tw=0}G=new Game({seed:setup.seed+Math.floor(Math.random()*1e5),size:setup.size,players:pl,city:setup.city});window.G=G;RD.fit();if(NET.role==='host')hostStarted();match().catch(e=>{console.error(e);toast('Something went wrong: '+esc(e.message),9000)})}
 /* ---- input ---- */
 function controls(){const c=$('#ov'),pts=new Map;let mv=0,btn=0,pd=0,pa=0,pcx=0,pcy=0;const pan=(dx,dy)=>{const g=RD.goal,k=g.d*.00115,s=Math.sin(g.az),q=Math.cos(g.az),lim=RD.city.rad*1.7;g.x=Math.max(-lim,Math.min(lim,g.x-(dx*q+dy*s)*k));g.z=Math.max(-lim,Math.min(lim,g.z-(-dx*s+dy*q)*k))},zoom=f=>{const g=RD.goal;g.d=Math.max(14,Math.min(RD.city.rad*4.4,g.d*f))};
- c.oncontextmenu=e=>e.preventDefault();c.onpointerdown=e=>{c.setPointerCapture(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY]);mv=0;btn=e.button;pd=0};
- c.onpointermove=e=>{const p=pts.get(e.pointerId);if(p){const dx=e.clientX-p[0],dy=e.clientY-p[1];mv+=Math.abs(dx)+Math.abs(dy);if(pts.size>=2){pts.set(e.pointerId,[e.clientX,e.clientY]);const[a,b]=[...pts.values()],d=Math.max(1,Math.hypot(a[0]-b[0],a[1]-b[1])),ang=Math.atan2(b[1]-a[1],b[0]-a[0]),cx=(a[0]+b[0])/2,cy=(a[1]+b[1])/2;if(pd){zoom(pd/d);let da=ang-pa;if(da>Math.PI)da-=2*Math.PI;if(da<-Math.PI)da+=2*Math.PI;RD.goal.az-=da;pan(cx-pcx,cy-pcy)}pd=d;pa=ang;pcx=cx;pcy=cy;U.dragging=true;$('#tip').hidden=true;return}if(mv>5){U.dragging=true;$('#tip').hidden=true;if(btn===2||e.shiftKey){const g=RD.goal;g.az-=dx*.006;g.el=Math.max(.28,Math.min(1.45,g.el+dy*.004))}else pan(dx,dy)}p[0]=e.clientX;p[1]=e.clientY}if(!U.dragging&&G){const h=RD.pick(e.offsetX,e.offsetY);if(U.zoneMode&&h!==U.hover){const a=U.hover>=0?G.L[U.hover].dz:-1,b=h>=0?G.L[h].dz:-1;U.hover=h;if(a!==b)heat()}U.hover=h;c.style.cursor=h>=0&&(U.mode==='plan')?'pointer':'grab';showTip(e)}};
- c.onpointerup=e=>{pts.delete(e.pointerId);if(mv<=5&&btn===0&&G){const h=RD.pick(e.offsetX,e.offsetY);U.hover=h;clickLot(h);showTip(e)}U.dragging=false};c.onpointercancel=e=>{pts.delete(e.pointerId);U.dragging=false};c.onpointerleave=e=>{if(e.pointerType==='touch')return;if(!pts.size){U.hover=-1;$('#tip').hidden=true}};c.addEventListener('wheel',e=>{e.preventDefault();zoom(Math.exp(e.deltaY*.0011))},{passive:false});
+ c.oncontextmenu=e=>e.preventDefault();
+ /* Google-Maps-style camera: the ground under your fingers stays under your fingers */
+ let A=null,mode=null,acc=null,vel=[0,0],vt=0,fl=0,lastTap=0,ltx=0,lty=0;
+ const apply=()=>{const g=RD.goal,lim=RD.city.rad*1.7;g.x=Math.max(-lim,Math.min(lim,g.x));g.z=Math.max(-lim,Math.min(lim,g.z));g.d=Math.max(14,Math.min(RD.city.rad*4.4,g.d));g.el=Math.max(.28,Math.min(1.45,g.el));Object.assign(RD.cam,g);RD.view();RD.dirty=true},
+  sync=()=>{Object.assign(RD.goal,RD.cam);RD.view()},gp=(x,y)=>RD.ground(x,y),
+  anchor=(W,x,y)=>{if(!W)return;const P=gp(x,y);if(!P)return;RD.goal.x+=W[0]-P[0];RD.goal.z+=W[1]-P[1];apply()},
+  zoomAt=(x,y,f)=>{sync();const W=gp(x,y);RD.goal.d*=f;apply();anchor(W,x,y)},
+  animZoom=(x,y,f)=>{cancelAnimationFrame(fl);const t0=performance.now();let done=0;const st=t=>{const k=Math.min(1,(t-t0)/240),e=1-Math.pow(1-k,3);zoomAt(x,y,Math.pow(f,e-done));done=e;if(k<1)fl=requestAnimationFrame(st)};fl=requestAnimationFrame(st)},
+  fling=()=>{let[vx,vy]=vel,t0=performance.now();const st=t=>{const dt=Math.min(32,t-t0);t0=t;const sx=innerWidth/2,sy=innerHeight/2;sync();anchor(gp(sx,sy),sx+vx*dt,sy+vy*dt);const k=Math.pow(.9945,dt);vx*=k;vy*=k;if(Math.hypot(vx,vy)>.03)fl=requestAnimationFrame(st)};fl=requestAnimationFrame(st)},
+  two=(P,C)=>{const[a,b]=P,[a2,b2]=C,c0=[(a[0]+b[0])/2,(a[1]+b[1])/2],c1=[(a2[0]+b2[0])/2,(a2[1]+b2[1])/2],d0=Math.max(1,Math.hypot(a[0]-b[0],a[1]-b[1])),d1=Math.max(1,Math.hypot(a2[0]-b2[0],a2[1]-b2[1]));let da=Math.atan2(b2[1]-a2[1],b2[0]-a2[0])-Math.atan2(b[1]-a[1],b[0]-a[0]);if(da>Math.PI)da-=2*Math.PI;if(da<-Math.PI)da+=2*Math.PI;const dya=a2[1]-a[1],dyb=b2[1]-b[1];
+   if(!mode){const[sa,sb]=acc.s,va=[a2[0]-sa[0],a2[1]-sa[1]],vb=[b2[0]-sb[0],b2[1]-sb[1]],tot=Math.hypot(...va)+Math.hypot(...vb);if(tot<16)return;const ds=Math.abs(d1-Math.hypot(sa[0]-sb[0],sa[1]-sb[1]));mode=va[1]*vb[1]>0&&Math.abs(va[1])>2*Math.abs(va[0])&&Math.abs(vb[1])>2*Math.abs(vb[0])&&ds<tot*.3&&Math.abs(sa[1]-sb[1])<Math.abs(sa[0]-sb[0])?'tilt':'map';if(mode==='tilt')return;return two(acc.s,C)}
+   if(mode==='tilt'){RD.goal.el+=(dya+dyb)/2*.006;apply();return}
+   sync();const W=gp(c0[0],c0[1]);RD.goal.d*=d0/d1;RD.goal.az+=da;apply();anchor(W,c1[0],c1[1])};
+ c.onpointerdown=e=>{c.setPointerCapture(e.pointerId);cancelAnimationFrame(fl);pts.set(e.pointerId,[e.clientX,e.clientY]);if(pts.size===1){mv=0;btn=e.button;sync();A=gp(e.clientX,e.clientY);vel=[0,0];vt=performance.now()}else if(pts.size===2){mode=null;acc={s:[...pts.values()].slice(0,2).map(q=>q.slice())};mv=99;sync()}};
+ c.onpointermove=e=>{const p=pts.get(e.pointerId);if(p){const dx=e.clientX-p[0],dy=e.clientY-p[1];mv+=Math.abs(dx)+Math.abs(dy);
+  if(pts.size>=2){const P=[...pts.values()].slice(0,2).map(q=>q.slice());p[0]=e.clientX;p[1]=e.clientY;two(P,[...pts.values()].slice(0,2));U.dragging=true;$('#tip').hidden=true;return}
+  p[0]=e.clientX;p[1]=e.clientY;
+  if(mv>5){U.dragging=true;$('#tip').hidden=true;if(btn===2||e.shiftKey){const g=RD.goal;g.az-=dx*.006;g.el+=dy*.004;apply();sync();A=gp(e.clientX,e.clientY)}else{anchor(A,e.clientX,e.clientY);const t=performance.now(),dt=Math.max(1,t-vt);vel=[vel[0]*.5+dx/dt*.5,vel[1]*.5+dy/dt*.5];vt=t}}}
+  if(!U.dragging&&G){const h=RD.pick(e.offsetX,e.offsetY);if(U.zoneMode&&h!==U.hover){const a=U.hover>=0?G.L[U.hover].dz:-1,b=h>=0?G.L[h].dz:-1;U.hover=h;if(a!==b)heat()}U.hover=h;c.style.cursor=h>=0&&(U.mode==='plan')?'pointer':'grab';showTip(e)}};
+ c.onpointerup=e=>{const n0=pts.size;pts.delete(e.pointerId);
+  if(n0>=2&&pts.size===1){const r=[...pts.values()][0];sync();A=gp(r[0],r[1]);vel=[0,0];vt=performance.now();return}
+  if(pts.size)return;
+  if(mv<=5&&btn===0&&G){const now=performance.now();if(e.pointerType!=='mouse'&&now-lastTap<300&&Math.hypot(e.clientX-ltx,e.clientY-lty)<30&&!(U.mode==='plan'&&U.sel)){lastTap=0;animZoom(e.clientX,e.clientY,.5)}else{lastTap=now;ltx=e.clientX;lty=e.clientY;const h=RD.pick(e.offsetX,e.offsetY);U.hover=h;clickLot(h);showTip(e)}}
+  else if(U.dragging&&!mode&&btn===0&&Math.hypot(...vel)>.25&&performance.now()-vt<90)fling();
+  mode=null;U.dragging=false};
+ c.onpointercancel=e=>{pts.delete(e.pointerId);mode=null;U.dragging=false};c.onpointerleave=e=>{if(e.pointerType==='touch')return;if(!pts.size){U.hover=-1;$('#tip').hidden=true}};
+ c.addEventListener('wheel',e=>{e.preventDefault();cancelAnimationFrame(fl);zoomAt(e.clientX,e.clientY,Math.exp(e.deltaY*.0011))},{passive:false});
  $('#zi').onclick=()=>zoom(.8);$('#zo').onclick=()=>zoom(1.25);$('#fit').onclick=()=>RD.fit();
  addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'||!$('#modal').hidden)return;const k=e.key.toLowerCase();if(k==='q')RD.goal.az-=.4;else if(k==='e')RD.goal.az+=.4;else if(k==='+'||k==='=')zoom(.8);else if(k==='-')zoom(1.25);else if(k.startsWith('arrow')){const s=60;pan(k==='arrowleft'?s:k==='arrowright'?-s:0,k==='arrowup'?s:k==='arrowdown'?-s:0)}else if(k==='h')document.body.classList.toggle('bare');else if('123456'.includes(k)&&U.mode==='plan'&&!U.civicMode){const t=BK[+k-1];U.sel=U.sel===t?null:t;U.tower=false;renderDock();heat()}else if(k==='escape'){U.sel=U.civSel=null;U.tower=U.civicMode=false;if(G&&U.mode==='plan'){renderDock();heat()}}else return})}
 function boot(){try{RD=new Renderer($('#gl'))}catch(e){modal(`<h2>This browser can't show the 3D city</h2><p>BuildUp needs WebGL 2. Try a current version of Chrome, Edge, Firefox or Safari with hardware acceleration turned on.</p>`);console.error(e);return}window.RD=RD;window.U=U;
